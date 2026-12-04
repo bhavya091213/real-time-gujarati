@@ -45,3 +45,5 @@ Thumbs.db
 
 # Orchestraion
 .orchestrate
+# Promo video project (Remotion + Playwright); not part of the app
+promo/

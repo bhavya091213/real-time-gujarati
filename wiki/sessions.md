@@ -321,6 +321,19 @@ tested only against fakes. First real session per provider needs a debug pass
 Sarvam override the base `_reconnect` for "server finished the stream" and
 close-code classification — a proper hook in `base.py` would be cleaner.
 
+## 2026-10-16 (later) — LinkedIn promo video
+
+`promo/` (gitignored) holds a Remotion project: `scripts/demo_server.py`
+mounts scripted-caption endpoints on the real FastAPI app, `scripts/record.mjs`
+records the real /display and mic pages with Playwright (headless Chromium,
+1080p), and `src/scenes/` composes a 60 s 1080p60 clip (intro caption demo,
+Gujarati/English/Auto, pipeline + model credits, output page, live settings,
+captions keyed over a mock PTZ feed, outro). Output: `promo/out/guju-sub-promo.mp4`.
+Recordly (recordly.dev) is a GUI-only recorder, so its window/zoom look is
+reproduced in Remotion. Side fix while recording: settings-panel labels
+overflowed into neighbouring columns at 1920 px; `#settings` CSS now clips
+fieldsets and caps label width.
+
 ## 2026-12-09 — gated model: explain the Hugging Face login (issue #2)
 
 A first-time install failed with a bare `GatedRepoError` on

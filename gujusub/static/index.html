@@ -20,14 +20,14 @@
   #livestatus .bad { color: #f88; }
   #settings { margin: 0 2rem 1rem; border: 1px solid #333; border-radius: .5rem; background: #181818; font-size: .9rem; }
   #settings > summary { cursor: pointer; padding: .6rem 1rem; color: #ccc; }
-  #settings .body { padding: 0 1rem 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
-  #settings fieldset { border: 1px solid #2c2c2c; border-radius: .4rem; margin: 0; padding: .5rem .8rem; }
+  #settings .body { padding: 0 1rem 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+  #settings fieldset { border: 1px solid #2c2c2c; border-radius: .4rem; margin: 0; padding: .5rem .8rem; min-width: 0; overflow: hidden; }
   #settings legend { color: #aaa; padding: 0 .3rem; }
   #settings .row { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
-  #settings .row label { flex: 0 0 auto; min-width: 7rem; }
+  #settings .row label { flex: 0 1 auto; min-width: 7rem; max-width: 50%; overflow-wrap: anywhere; }
   #settings .row input[type=range] { flex: 1; min-width: 0; }
   #settings .row input[type=text] { flex: 1; min-width: 0; }
-  #settings .row .val { color: #888; min-width: 3rem; text-align: right; }
+  #settings .row .val { color: #888; min-width: 3rem; flex: 0 0 auto; text-align: right; }
   #settings .row input[type=password] { flex: 1; min-width: 0; }
   #settings select, #settings input[type=text], #settings input[type=number], #settings input[type=password] {
     background: #222; color: #eee; border: 1px solid #444; border-radius: .3rem; padding: .2rem .4rem; font-size: .9rem; }
