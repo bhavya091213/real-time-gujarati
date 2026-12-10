@@ -335,3 +335,16 @@ venv on the machine used; only `tests/test_hf_access.py`, `test_model_dir.py`
 and a live anonymous request against the gated repo were run). Open: the
 issue reporter also notes AI4Bharat now recommends a newer model than the
 600M multilingual one; not looked at here.
+
+## 2026-12-09 — Indic-Transcribe Core as `--gu-model core` (opt-in)
+
+Follow-up to issue #2 (AI4Bharat recommends the Indic-Transcribe family).
+Added `gujusub/engine_gu_core.py`, registered `core` in `engines.GU_MODELS`,
+`tools/prefetch_models.py` (`--gu-model core`, download + `--verify` with a
+timing line) and `tools/replay.py`. Default unchanged. Details and open
+questions: decisions.md "Indic-Transcribe Core engine".
+
+Not verified live: no Hugging Face login on the machine used, so the model
+was never downloaded or run. `tests/test_engine_gu_core.py` uses fakes; the
+full pytest suite was not run (no project venv). First real run needs a debug
+pass: load on CPU and MPS, decode time per window, RAM.

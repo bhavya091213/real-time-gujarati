@@ -81,8 +81,9 @@ issue #2). A machine that already has the model cached never sees this, which
 is why it went unnoticed. `gujusub/hf_access.py` turns the error into
 `ModelAccessError` with the fix steps (`model_dir.local_model_dir` wraps every
 download); `tools/prefetch_models.py` exits 3 for it and both installers test
-for that status instead of printing "check your network". The other repos
-(`--gu-model fast`, Parakeet, LID, translator) are not gated.
+for that status instead of printing "check your network". `--gu-model core`
+(`bodhan-ai/indic-transcribe-core`) is gated too, with its own terms to accept.
+The other repos (`--gu-model fast`, Parakeet, LID, translator) are not gated.
 
 ## onnxruntime >= 1.24 rejects the symlinked Hugging Face cache
 

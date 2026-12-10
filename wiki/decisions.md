@@ -222,6 +222,42 @@ localStorage. Changing the device while streaming restarts the capture
   needs real recordings through `tools/replay.py --gu-model fast` and
   `tools/calibrate_confidence.py`.
 
+## Indic-Transcribe Core engine (`--gu-model core`, 2026-12-09)
+
+- **Why.** Issue #2 pointed out that AI4Bharat now recommends the
+  Indic-Transcribe family (published as `bodhan-ai/indic-transcribe-*`) over
+  the 600M IndicConformer. Three variants: Core (native script), Flex (adds
+  ITN / romanised output) and Realtime (cache-aware FastConformer with RNNT +
+  CTC heads). Realtime is the one that fits this app, but its hub repo is not
+  public (access per account), so only Core is wired in.
+- **Opt-in, default stays `full`.** Core is a Canary-style encoder-decoder
+  (32-layer FastConformer + 24-layer Transformer decoder, 1.2B, 4.6 GB fp32).
+  Its card says streaming is unsupported and lists Linux + NVIDIA GPUs only.
+  No CTC head means no per-word times or confidences: `transcribe_detailed`
+  returns no words, so the confidence gates are inactive and `_maybe_trim`
+  never trims (window grows to the 12 s cap).
+- **Loading.** The repo ships its own PyTorch code (`indic_transcribe.py`, no
+  NeMo). `engine_gu_core.import_remote_module` registers the snapshot as a
+  private package (`gujusub_indic_transcribe_core`) so the file's relative
+  imports work without putting the directory on `sys.path`. The NeMo copy of
+  the weights (`nemo/*`) is not downloaded.
+- **Not measured.** Written without access to the gated repo: the wrapper API
+  was read from a public mirror of the repo's files, and the engine was tested
+  against fakes only. Decode time on CPU / MPS, RAM, and accuracy against
+  `full` are all unknown. Before changing the default: run
+  `tools/prefetch_models.py --gu-model core --verify` and
+  `tools/replay.py FILE --gu-model core` and record the numbers here.
+- **Known risk: unrecoverable lag.** The re-decode interval is capped at
+  `max_interval_ms` (2 s of audio) and nothing drops queued audio, so if a
+  12 s window takes longer than ~2 s to decode, lag grows for as long as
+  speech continues. If the first measurements show that, decode finals only
+  for this engine (or give it its own interval) before anyone uses it live.
+  Also unpinned: the repo's Python is imported from whatever revision the
+  hub serves; pin `revision=` once a version is verified. `--device` has no
+  `cuda` choice, so the one platform the card supports is not reachable yet.
+- **Licence.** Bodhan AI Open Model License 1.0 plus the Canary base model's
+  terms; not read here (the licence file is inside the gated repo).
+
 ## Cloud speech backends (`asr_backend`, 2026-10-16)
 
 Why: sabha-stt.vercel.app is "real fast" only because it streams the mic to

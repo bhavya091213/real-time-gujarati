@@ -57,19 +57,29 @@ def _load_gu_fast():
     return FastGujaratiEngine()
 
 
+def _load_gu_core():
+    from gujusub.engine_gu_core import CoreGujaratiEngine
+
+    return CoreGujaratiEngine(device="cpu")
+
+
 def _load_en():
     from gujusub.engine_parakeet import ParakeetEngine
 
     return ParakeetEngine()
 
 
-GU_LOADERS: dict[str, Callable[[], object]] = {"full": _load_gu, "fast": _load_gu_fast}
+GU_LOADERS: dict[str, Callable[[], object]] = {
+    "full": _load_gu,
+    "fast": _load_gu_fast,
+    "core": _load_gu_core,
+}
 ENGINES: dict[str, Callable[[], object]] = {"gu": _load_gu, "en": _load_en}
 AUTO = "auto"  # --engine auto: both ENGINES + LID
 
 
 def engine_loaders(gu_model: str) -> dict[str, Callable[[], object]]:
-    """ENGINES with the chosen Gujarati engine (--gu-model full|fast) in the gu slot."""
+    """ENGINES with the chosen Gujarati engine (--gu-model full|fast|core) in the gu slot."""
     return {**ENGINES, "gu": GU_LOADERS[gu_model]}
 
 
@@ -347,7 +357,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("audio", type=Path)
     p.add_argument("--engine", default="gu", choices=sorted([*ENGINES, AUTO]))
     p.add_argument("--gu-model", default="full", choices=sorted(GU_LOADERS),
-                   help="Gujarati engine: full (600M, default) or fast (120M int8)")
+                   help="Gujarati engine: full (600M, default), fast (120M int8) or core "
+                        "(Indic-Transcribe Core 1.2B)")
     p.add_argument("--loop-to", type=float, default=0.0, metavar="SECONDS")
     p.add_argument("--no-endpoint", action="store_true", help="never endpoint on silence")
     p.add_argument("--rtf", type=int, choices=(0, 1), default=0, help="1 = pace in real time")

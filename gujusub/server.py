@@ -912,8 +912,10 @@ def main() -> None:
     parser.add_argument("--engines", default="gu,en", type=_engine_list_arg,
                         help="ASR engines to load: gu,en (default) or gu (low RAM)")
     parser.add_argument("--gu-model", default=DEFAULT_GU_MODEL, choices=GU_MODELS,
-                        help="Gujarati ASR: full (600M multilingual IndicConformer, default) "
-                             "or fast (Gujarati-only 120M int8: ~2x faster, ~2.3 GB less RAM)")
+                        help="Gujarati ASR: full (600M multilingual IndicConformer, default), "
+                             "fast (Gujarati-only 120M int8: ~2x faster, ~2.3 GB less RAM) "
+                             "or core (Indic-Transcribe Core 1.2B: newer, no word confidence, "
+                             "slow on CPU, 4.6 GB gated download)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-translate", action="store_true",
                         help="disable Gujarati->English translation")

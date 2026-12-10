@@ -3,7 +3,9 @@
 Built once in server.main() from ``--engines gu,en``. Gujarati is mandatory: it
 is the fallback whenever the selected mode needs an engine that was not loaded.
 ``--gu-model`` picks which Gujarati engine fills the "gu" slot: ``full`` (the
-600M multilingual IndicConformer) or ``fast`` (Gujarati-only 120M, int8).
+600M multilingual IndicConformer), ``fast`` (Gujarati-only 120M, int8) or
+``core`` (Indic-Transcribe Core, 1.2B encoder-decoder; opt-in, see
+``engine_gu_core``).
 """
 
 import logging
@@ -15,7 +17,7 @@ logger = logging.getLogger("engines")
 
 KNOWN_LANGS = ("gu", "en")
 FALLBACK_LANG = "gu"
-GU_MODELS = ("full", "fast")
+GU_MODELS = ("full", "fast", "core")
 DEFAULT_GU_MODEL = "full"
 
 
@@ -74,13 +76,23 @@ def _load_gu_fast(device: str) -> ASREngine:
     return FastGujaratiEngine()  # ONNX on CPU; device does not apply
 
 
+def _load_gu_core(device: str) -> ASREngine:
+    from gujusub.engine_gu_core import CoreGujaratiEngine
+
+    return CoreGujaratiEngine(device=device)
+
+
 def _load_en(device: str) -> ASREngine:
     from gujusub.engine_parakeet import ParakeetEngine
 
     return ParakeetEngine()  # ONNX on CPU; device does not apply
 
 
-GU_LOADERS: dict[str, Callable[[str], ASREngine]] = {"full": _load_gu, "fast": _load_gu_fast}
+GU_LOADERS: dict[str, Callable[[str], ASREngine]] = {
+    "full": _load_gu,
+    "fast": _load_gu_fast,
+    "core": _load_gu_core,
+}
 LOADERS: dict[str, Callable[[str], ASREngine]] = {"gu": _load_gu, "en": _load_en}
 
 

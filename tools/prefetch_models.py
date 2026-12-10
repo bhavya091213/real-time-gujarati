@@ -8,7 +8,9 @@ Run:  python tools/prefetch_models.py            # download + materialise
       python tools/prefetch_models.py --gu-model fast    # the Gujarati-only int8
                                                          # model (server --gu-model fast)
                                                          # instead of the 600M one;
-                                                         # "both" fetches both
+                                                         # "both" fetches full + fast
+      python tools/prefetch_models.py --gu-model core    # Indic-Transcribe Core
+                                                         # (4.6 GB, gated; opt-in)
 """
 
 import argparse
@@ -20,7 +22,7 @@ from huggingface_hub import snapshot_download
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gujusub import engine_gu_fast, engine_parakeet, lid  # noqa: E402
+from gujusub import engine_gu_core, engine_gu_fast, engine_parakeet, lid  # noqa: E402
 from gujusub.asr_engine import MODEL_ID, prepare_model_dir  # noqa: E402
 from gujusub.engines import DEFAULT_GU_MODEL, GU_MODELS  # noqa: E402
 from gujusub.hf_access import EXIT_CODE as HF_ACCESS_EXIT_CODE  # noqa: E402
@@ -28,6 +30,7 @@ from gujusub.hf_access import ModelAccessError  # noqa: E402
 from gujusub.translator import CT2_REPO  # noqa: E402
 
 GU_MODEL_CHOICES = (*GU_MODELS, "both")
+BOTH = ("full", "fast")
 
 SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "test-guju.m4a"
 SAMPLE_SECONDS = 3
@@ -35,7 +38,8 @@ LID_SECONDS = 2
 
 
 def _wants(gu_model: str, which: str) -> bool:
-    return gu_model in (which, "both")
+    """``both`` means the two CTC engines (full + fast); ``core`` is only fetched by name."""
+    return gu_model == which or (gu_model == "both" and which in BOTH)
 
 
 def download(gu_model: str = DEFAULT_GU_MODEL) -> None:
@@ -45,6 +49,9 @@ def download(gu_model: str = DEFAULT_GU_MODEL) -> None:
     if _wants(gu_model, "fast"):
         print(f"  {engine_gu_fast.REPO_ID} (fp32 graph; int8 is built on first load)")
         print(f"    -> {engine_gu_fast.prepare_model_dir()}")
+    if _wants(gu_model, "core"):
+        print(f"  {engine_gu_core.REPO_ID} (4.6 GB)")
+        print(f"    -> {engine_gu_core.prepare_model_dir()}")
     print(f"  {engine_parakeet.REPO_ID} ({engine_parakeet.QUANTIZATION})")
     print(f"    -> {engine_parakeet.prepare_model_dir()}")
     print(f"  {lid.REPO_ID}")
@@ -72,6 +79,8 @@ def verify(gu_model: str = DEFAULT_GU_MODEL) -> None:
         print("  ASR: loaded and ran on 1 s of silence")
     if _wants(gu_model, "fast"):
         verify_fast_gujarati()
+    if _wants(gu_model, "core"):
+        verify_core_gujarati()
 
     verify_english()
     verify_lid()
@@ -90,6 +99,22 @@ def verify_fast_gujarati() -> None:
     clip = load_mono_16k(SAMPLE).numpy()[: SAMPLE_RATE * SAMPLE_SECONDS]
     text = engine.transcribe(clip)
     print(f"  fast Gujarati ASR on {SAMPLE.name} [0-{SAMPLE_SECONDS}s]: {text!r}")
+
+
+def verify_core_gujarati() -> None:
+    import time
+
+    from transcribe_file import SAMPLE_RATE, load_mono_16k  # sibling tool
+
+    engine = engine_gu_core.CoreGujaratiEngine()
+    engine.warmup(seconds=1.0)
+    print("  core Gujarati ASR: loaded and ran on 1 s of silence")
+    clip = load_mono_16k(SAMPLE).numpy()[: SAMPLE_RATE * SAMPLE_SECONDS]
+    started = time.perf_counter()
+    text = engine.transcribe(clip)
+    took_ms = (time.perf_counter() - started) * 1000
+    where = f"{SAMPLE.name} [0-{SAMPLE_SECONDS}s]"
+    print(f"  core Gujarati ASR on {where} in {took_ms:.0f} ms: {text!r}")
 
 
 def verify_english() -> None:
@@ -128,7 +153,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--gu-model", default=DEFAULT_GU_MODEL, choices=GU_MODEL_CHOICES,
-        help="which Gujarati ASR model to fetch/verify (default: full)",
+        help="which Gujarati ASR model to fetch/verify (default: full; both = full + fast)",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
