@@ -21,6 +21,8 @@ from pathlib import Path
 
 from huggingface_hub import snapshot_download
 
+from gujusub.hf_access import explain_gated
+
 logger = logging.getLogger(__name__)
 
 ENV_ROOT = "GUJUSUB_MODEL_DIR"
@@ -84,6 +86,6 @@ def materialize_snapshot(snapshot: Path, dest: Path) -> Path:
 
 def local_model_dir(repo_id: str, root: Path | None = None) -> Path:
     """Download ``repo_id`` (cached by huggingface_hub) and return a symlink-free copy."""
-    snapshot = Path(snapshot_download(repo_id))
+    snapshot = Path(explain_gated(repo_id, lambda: snapshot_download(repo_id)))
     dest = (root or default_root()) / repo_id.replace("/", "--")
     return materialize_snapshot(snapshot, dest)

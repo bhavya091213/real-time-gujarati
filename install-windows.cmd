@@ -89,7 +89,14 @@ echo ==^> verifying imports
 REM ---- 3. pre-download models (~1 GB; hub cache + real-file copy in %%USERPROFILE%%\.cache\gujusub)
 if "%SKIP_MODELS%"=="0" (
   echo ==^> downloading models ^(skip with --skip-models^)
-  "%PY%" tools\prefetch_models.py || (
+  "%PY%" tools\prefetch_models.py
+  set "RC=!ERRORLEVEL!"
+  REM 3 = gated model, no Hugging Face access: gujusub\hf_access.py printed the fix
+  if "!RC!"=="3" (
+    echo error: Hugging Face login needed; follow the steps above, then re-run
+    exit /b 1
+  )
+  if not "!RC!"=="0" (
     echo error: model download failed; check your network and re-run
     exit /b 1
   )

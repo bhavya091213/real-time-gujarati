@@ -23,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gujusub import engine_gu_fast, engine_parakeet, lid  # noqa: E402
 from gujusub.asr_engine import MODEL_ID, prepare_model_dir  # noqa: E402
 from gujusub.engines import DEFAULT_GU_MODEL, GU_MODELS  # noqa: E402
+from gujusub.hf_access import EXIT_CODE as HF_ACCESS_EXIT_CODE  # noqa: E402
+from gujusub.hf_access import ModelAccessError  # noqa: E402
 from gujusub.translator import CT2_REPO  # noqa: E402
 
 GU_MODEL_CHOICES = (*GU_MODELS, "both")
@@ -130,10 +132,14 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    if args.verify:
-        verify(args.gu_model)
-    else:
-        download(args.gu_model)
+    try:
+        if args.verify:
+            verify(args.gu_model)
+        else:
+            download(args.gu_model)
+    except ModelAccessError as e:
+        print(f"\nerror: {e}\n", file=sys.stderr)
+        sys.exit(HF_ACCESS_EXIT_CODE)
 
 
 if __name__ == "__main__":

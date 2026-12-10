@@ -107,6 +107,14 @@ to PATH**) and the
 ("Desktop development with C++"), because `IndicTransToolkit` ships no Windows
 wheel and pip compiles it.
 
+Hugging Face login (once per machine): the default Gujarati model,
+[IndicConformer](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual),
+is gated. Sign in on huggingface.co, accept the access conditions on the model
+page, create a Read token, then log in with `.venv/bin/hf auth login` (Windows:
+`.venv\Scripts\hf auth login`) or set `HF_TOKEN` (older installs without `hf`: `huggingface-cli login`). Without it the installer stops
+at the model download and prints these steps. `--gu-model fast` uses an ungated
+model and needs no login.
+
 The installers can also be run directly (`./install-osx.sh` /
 `install-windows.cmd`; `--dev` adds pytest/ruff and runs the tests,
 `--skip-models` defers the download). They are safe to re-run.
