@@ -82,6 +82,23 @@ sets the same saved setting.
 See [`wiki/`](wiki/README.md) for architecture, design decisions, gotchas, and
 the broadcast setup guide.
 
+Indic-Transcribe Core: `--gu-model core` uses
+[`bodhan-ai/indic-transcribe-core`](https://huggingface.co/bodhan-ai/indic-transcribe-core),
+the newer model AI4Bharat points to (1.2B FastConformer encoder + Transformer
+decoder, fine-tuned from Canary 1B v2). It is opt-in and experimental here:
+
+- 4.6 GB download, gated (accept its terms on the model page and log in, see
+  Quick start) and under the Bodhan AI Open Model License, not MIT.
+- No word confidence or word timing, so the confidence gates are inactive and
+  each partial re-decodes up to the whole 12 s utterance.
+- Its model card lists Linux with an NVIDIA GPU as the supported platform and
+  streaming as unsupported. Here it runs on CPU or `--device mps` only (CUDA
+  is not wired up), and CPU speed for live captions has not been measured. If
+  a decode takes longer than about 2 s the captions fall behind and do not
+  catch up during continuous speech (watch `lag_s` in the status strip), so
+  check it first with `python tools/prefetch_models.py --gu-model core --verify`
+  and `python tools/replay.py FILE --gu-model core`.
+
 ## Quick start
 
 Requires Python 3.11 or newer (the installer finds it, and on macOS installs
@@ -148,7 +165,7 @@ resolve from the repo root.
 | `--help` | start script | | Usage plus the live server flag list |
 | `--device cpu\|mps` | server | `cpu` | ASR device; `mps` is Apple Silicon only (Windows uses `cpu`) |
 | `--engines LIST` | server | `gu,en` | ASR engines to load: `gu,en` or `gu` (low RAM) |
-| `--gu-model full\|fast` | server | `full` | Gujarati engine: `full` (600M multilingual) or `fast` (Gujarati-only 120M int8, ~2x faster, ~2.3 GB less RAM) |
+| `--gu-model full\|fast\|core` | server | `full` | Gujarati engine: `full` (600M multilingual), `fast` (Gujarati-only 120M int8, ~2x faster, ~2.3 GB less RAM) or `core` (Indic-Transcribe Core 1.2B, experimental, gated 4.6 GB) |
 | `--lang CODE` | server | `gu` | Deprecated no-op; use `--engines` and the Speech language setting |
 | `--port N` | server | `8765` | HTTP/WebSocket port |
 | `--no-translate` | server | off | Skip Gujarati to English translation |
@@ -216,6 +233,8 @@ gujusub/            Python package
   lid.py            Spoken-language ID (SpeechBrain ECAPA, gu/en) + Auto decision policy
   engine_parakeet.py Parakeet-TDT English engine (onnx-asr, int8)
   engine_gu_fast.py Gujarati-only IndicConformer 120M engine (--gu-model fast, int8)
+  engine_gu_core.py Indic-Transcribe Core 1.2B engine (--gu-model core, experimental)
+  hf_access.py      explains the Hugging Face login when a gated model is refused
   confidence.py     Confidence trimming + utterance gate
   glossary.py       BAPS glossary matcher (data/glossary_baps.json)
   threads.py        Thread-count policy (GUJUSUB_THREADS)
