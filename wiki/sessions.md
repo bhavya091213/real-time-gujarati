@@ -320,3 +320,18 @@ tested only against fakes. First real session per provider needs a debug pass
 (watch the server log for the provider's error message). Open: Soniox and
 Sarvam override the base `_reconnect` for "server finished the stream" and
 close-code classification — a proper hook in `base.py` would be cleaner.
+
+## 2026-12-09 — gated model: explain the Hugging Face login (issue #2)
+
+A first-time install failed with a bare `GatedRepoError` on
+`ai4bharat/indic-conformer-600m-multilingual`. Added `gujusub/hf_access.py`
+(`ModelAccessError`, `fix_message`, `explain_gated`), wrapped
+`model_dir.local_model_dir`, made `tools/prefetch_models.py` exit 3 and the
+server exit with the message instead of a traceback, and taught both
+installers the new status. README quick start and gotchas updated.
+
+Not verified: the full pytest suite and the installers end to end (no project
+venv on the machine used; only `tests/test_hf_access.py`, `test_model_dir.py`
+and a live anonymous request against the gated repo were run). Open: the
+issue reporter also notes AI4Bharat now recommends a newer model than the
+600M multilingual one; not looked at here.

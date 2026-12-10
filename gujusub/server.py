@@ -104,6 +104,7 @@ from gujusub.engines import (
 )
 from gujusub.fillers import clean_event
 from gujusub.glossary import Glossary, load_glossary
+from gujusub.hf_access import ModelAccessError
 from gujusub.lid import LanguageID, LidConfig, LidDecider
 from gujusub.local_models import LocalModels, LocalSpec
 from gujusub.settings import Settings, SettingsStore, display_payload, snapshot_payload
@@ -944,7 +945,10 @@ def main() -> None:
     if is_cloud(backend):
         _start_cloud(backend, args)
     else:
-        local_models.load()
+        try:
+            local_models.load()
+        except ModelAccessError as e:  # gated model, no Hugging Face login: say how to fix it
+            raise SystemExit(f"error: {e}") from None
         engines, translator = local_models.engines, local_models.translator
         language_id = local_models.language_id
         logger.info("engines %s (gu model: %s) loaded and warm in %.1f s",

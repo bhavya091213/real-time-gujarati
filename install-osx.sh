@@ -80,7 +80,11 @@ say "verifying imports"
 # ---- 3. pre-download models (~1 GB; hub cache + real-file copy in ~/.cache/gujusub)
 if [ "$SKIP_MODELS" -eq 0 ]; then
   say "downloading models (skip with --skip-models)"
-  "$PY" tools/prefetch_models.py || fail "model download failed; check your network and re-run"
+  rc=0
+  "$PY" tools/prefetch_models.py || rc=$?
+  # 3 = gated model, no Hugging Face access (gujusub/hf_access.py printed the fix)
+  [ "$rc" -ne 3 ] || fail "Hugging Face login needed; follow the steps above, then re-run"
+  [ "$rc" -eq 0 ] || fail "model download failed; check your network and re-run"
 
   say "loading models once to verify they work (ASR + translator, ~30 s)"
   "$PY" tools/prefetch_models.py --verify || fail "model load check failed; see the traceback above"
