@@ -176,3 +176,25 @@ assert.equal(sectionEls.Confidence.hidden, false);
 assert.equal(auto.disabled, false);
 assert.equal(fields.translate[0].row.querySelector("label").textContent, "Translate to English");
 """)
+
+
+@needs_node
+def test_idle_status_shows_model_load_warning():
+    _node(DOM_STUB + _script() + r"""
+const warn = "local models failed to load (gated); restart the server to retry";
+lastStatus = { backend: "local", cloud: null, models: "error", asr: null,
+  translate: false, lid: false, asr_warning: warn };
+renderStatus();
+assert.equal(liveEl2.children[1], ` · server: idle (no mic active) · warning: ${warn}`);
+
+lastStatus = { backend: "local", cloud: null, models: "unloaded", asr: null,
+  translate: false, lid: false, asr_warning: null };
+renderStatus();
+assert.equal(liveEl2.children[1], " · server: idle (no mic active)");
+
+lastStatus = { backend: "local", cloud: null, models: "ready", asr: "gu",
+  translate: false, lid: false, asr_warning: "en engine not loaded" };
+renderStatus();
+assert.ok(liveEl2.children[1].endsWith(" · warning: en engine not loaded"));
+assert.ok(liveEl2.children[1].includes("ASR: Gujarati"));
+""")

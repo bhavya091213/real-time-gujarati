@@ -593,13 +593,14 @@ function renderStatus() {
 }
 
 function pipelineText(s) {
-  if (s.asr == null) return "server: idle (no mic active)";
+  const warning = s.asr_warning ? ` · warning: ${s.asr_warning}` : "";
+  if (s.asr == null) return "server: idle (no mic active)" + warning;
   const ms = v => (typeof v === "number" ? Math.round(v) : "–");
   const sec = v => (typeof v === "number" ? v.toFixed(1) : "–");
   return `ASR: ${ASR_LABEL[s.asr] || s.asr} · Translate: ${s.translate ? "on" : "off"}` +
     ` · LID: ${lidText(s)} · decode ${ms(s.decode_ms)} ms (avg ${ms(s.avg_decode_ms)})` +
     ` · lag ${sec(s.lag_s)} s · utt ${s.utterances ?? 0}` +
-    (s.asr_warning ? ` · warning: ${s.asr_warning}` : "");
+    warning;
 }
 function onStatus(s) {
   lastStatus = s;
