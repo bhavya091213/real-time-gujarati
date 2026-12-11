@@ -190,3 +190,32 @@ after moving the bad blob aside. Also, `materialize_snapshot` "repairs" any
 file whose size differs from the snapshot's, so an experimental
 `GUJUSUB_MODEL_DIR` with swapped weights gets silently reverted on the next
 load. Write experiments to fresh paths and load them without the materialiser.
+
+## `--open` gave up after 90 s on a first-run download
+
+Symptom: "server not ready after 90s" from `start.sh --open`, and the user had
+to restart several times before the page opened.
+
+Cause: `start.sh` had `READY_TIMEOUT_S=90` and its EXIT trap kills the server,
+so a first run that downloads about 4 GB at server start was interrupted. That
+happens when the installer's download was skipped or failed (for example after
+the gated-model error), because `start.sh` only runs the installer when `.venv`
+is missing. Measured default download: Gujarati `full` model 2.38 GB,
+translator 817 MB, English Parakeet int8 631 MB, language ID 82 MB (about
+3.9 GB; binary units as `du -h` shows them, 4.16 GB in decimal units).
+Interrupted downloads resume on the next start.
+
+Fix (2026-12-11): `start.sh` waits for as long as the server process is alive,
+with an optional cap `GUJUSUB_READY_TIMEOUT=N` seconds (0 or unset = no limit)
+and a progress note every 30 s; reaching the cap only stops the wait (no
+browser opened), the server keeps running. On Windows the detached helper in
+`start.cmd` never killed the server, only stopped trying to open the browser;
+its limit was raised from 90 s to 3600 s, counted in seconds with a stopwatch (same
+variable; 0 = no limit). `start.cmd` was edited without being run on Windows.
+
+Known limitation: the Windows browser-opener is detached and does not know
+when the server exits, so if the server stops before it is ready and
+`start.cmd --open` is run again, the old opener keeps polling until its limit
+and both openers open the pages (duplicate tabs); closing the console window
+ends it. Not fixed because `start.cmd` cannot be run on the development
+machine.

@@ -77,7 +77,7 @@ say "verifying imports"
 "$PY" -c 'from gujusub.translator import Translator; from gujusub.asr_engine import ASREngine' \
   || fail "import check failed; see the traceback above"
 
-# ---- 3. pre-download models (~1 GB; hub cache + real-file copy in ~/.cache/gujusub)
+# ---- 3. pre-download models (~4 GB; hub cache + real-file copy in ~/.cache/gujusub)
 if [ "$SKIP_MODELS" -eq 0 ]; then
   say "downloading models (skip with --skip-models)"
   rc=0

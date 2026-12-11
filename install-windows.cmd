@@ -86,7 +86,7 @@ echo ==^> verifying imports
   exit /b 1
 )
 
-REM ---- 3. pre-download models (~1 GB; hub cache + real-file copy in %%USERPROFILE%%\.cache\gujusub)
+REM ---- 3. pre-download models (~4 GB; hub cache + real-file copy in %%USERPROFILE%%\.cache\gujusub)
 if "%SKIP_MODELS%"=="0" (
   echo ==^> downloading models ^(skip with --skip-models^)
   "%PY%" tools\prefetch_models.py
@@ -124,5 +124,5 @@ exit /b 0
 :help
 echo install-windows.cmd [--dev] [--skip-models]
 echo   --dev           also install pytest/httpx/ruff and run the test suite
-echo   --skip-models   do not pre-download the ~1 GB of models
+echo   --skip-models   do not pre-download the ~4 GB of models
 exit /b 0

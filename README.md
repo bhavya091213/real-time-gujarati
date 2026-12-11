@@ -94,11 +94,18 @@ start.cmd --open             :: Windows (Command Prompt)
 ```
 
 On first run the start script calls the installer: it creates `.venv/`,
-installs the dependencies, pre-downloads the ~1 GB of models, and loads them
+installs the dependencies, pre-downloads the ~4 GB of models, and loads them
 once to verify. It then starts the server and, once it is ready, opens the mic
 page (`/`) and the broadcast page (`/display`) in your browser. Later runs skip
 the install and start in ~10 s. Ctrl-C stops the server. The start script stops
 anything already listening on the port first (use `--keep-port` to skip).
+
+The first start downloads about 4 GB (Gujarati model 2.4 GB, translator
+820 MB, English model 630 MB, language ID 82 MB), which can take several minutes
+or longer on a slow connection. With `--open`, macOS waits for as long as the
+server is running and prints a note every 30 s; Windows keeps trying to open
+the browser for up to an hour while the server keeps running. An interrupted
+download resumes on the next start.
 
 Windows prerequisites: Python 3.11+ from
 [python.org](https://www.python.org/downloads/windows/) (tick **Add python.exe
@@ -164,11 +171,12 @@ The settings panel on the mic page (`/`) is the way to configure speech language
 | `GUJUSUB_THREADS` | performance-core count (min 2) | ONNX Runtime / CTranslate2 thread count |
 | `GUJUSUB_SETTINGS` | `~/.cache/gujusub/settings.json` | Where the server persists panel settings |
 | `GUJUSUB_MODEL_DIR` | `~/.cache/gujusub` | Where the symlink-free ASR model copy lives |
+| `GUJUSUB_READY_TIMEOUT` | `0` (no limit) on macOS, `3600` on Windows | Seconds `--open` waits for the server before giving up on opening the browser; `0` = no limit. The server keeps running either way |
 | `HF_HOME` | `~/.cache/huggingface` | Hugging Face hub cache (downloaded models) |
 
-- **Models.** About 1.8 GB total: the IndicConformer ASR model, the Parakeet
-  English model (~630 MB), the SpeechBrain language-ID model (~86 MB on disk,
-  ~250 MB in memory) and the IndicTrans2 CTranslate2 translator, downloaded once into the hub cache. The
+- **Models.** About 4 GB total: the IndicConformer ASR model (2.4 GB), the Parakeet
+  English model (~630 MB), the SpeechBrain language-ID model (~82 MB on disk,
+  ~250 MB in memory) and the IndicTrans2 CTranslate2 translator (~820 MB), downloaded once into the hub cache. The
   ASR model is also hardlinked into `GUJUSUB_MODEL_DIR` (no extra disk) because
   recent onnxruntime refuses to load external weights through the cache's
   symlinks.

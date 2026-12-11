@@ -348,3 +348,52 @@ venv on the machine used; only `tests/test_hf_access.py`, `test_model_dir.py`
 and a live anonymous request against the gated repo were run). Open: the
 issue reporter also notes AI4Bharat now recommends a newer model than the
 600M multilingual one; not looked at here.
+
+## 2026-12-11 — First-run start no longer gives up after 90 s; mic page shows load failures while idle
+
+Report from a user once the issue #2 fix worked for them (sent outside
+GitHub; the issue itself is closed with no comments): the launcher printed
+"server not ready after 90s" and had to be restarted several times. Cause and fix are in [gotchas.md](gotchas.md) ("`--open` gave up after
+90 s"): the launcher's 90 s cap plus its EXIT trap killed a server that was
+still downloading about 4 GB of models.
+
+- `start.sh`: waits for as long as the server process is alive, with a note
+  every 30 s. `GUJUSUB_READY_TIMEOUT=N` only stops the wait (no browser); it
+  never stops the server. The value check and a `curl` check run only with
+  `--open` / `--display-only`, before the installer or the port is touched.
+- `start.cmd`: the browser-opener's limit went from 90 tries to
+  `GUJUSUB_READY_TIMEOUT` seconds (default 3600, 0 = no limit, counted with a
+  stopwatch). Edited by reading only; not run on Windows.
+- Docs said the default download was ~1 GB (installers, README quick start)
+  and 1.8 GB (README Models). Measured from the Hub listing with the code's
+  own file filters it is about 4 GB.
+- Mic page: `pipelineText` returned "server: idle" before appending
+  `asr_warning`, so a failed background model load (cloud to local switch)
+  showed only in the server log. It now appends the warning while idle too.
+- Tests: new `tests/test_start_script.py` (11 tests: a copy of `start.sh`
+  against a fake server and a fake `open`) and
+  `test_idle_status_shows_model_load_warning`. Manual check: a fake server
+  ready after 100 s gave notes at 30/60/90 s, then "ready", both pages opened,
+  exit 0.
+
+Housekeeping: this machine had its own unpushed fix for issue #2
+(`gujusub/hub_access.py`), written 2026-12-04 before PR #3 landed. It was
+left out when the branch was rebased onto `main` and is kept on the local
+branch `backup/gated-model-first-run-2026-12-04`. `--gu-model core` (PR #4)
+was merged into `fix/hf-gated-model-login-hint`, not `main`, so `main` does
+not have it yet.
+
+Translation quality (asked by the same reporter): research only, nothing
+changed. In the IndicTrans2 paper the 1B model beats the distilled 200M one
+by 1.0 chrF++ on Gujarati to English (IN22-Gen 66.5 vs 65.5); a CT2
+conversion exists (`adalat-ai/ct2-rotary-indictrans2-indic-en-1B`, about
+4 GB). The published scores use beam 5, while `translator.py` decodes greedy
+(`beam_size=1`). Likely larger causes of the errors: unpunctuated ASR text,
+partial fragments, no context from earlier sentences, and a glossary that
+only rewrites the English output. Next step if wanted: A/B beam 4-5 on real
+clips, then the 1B model as an opt-in. Speed for both is unmeasured.
+
+Open: `test_local_pipeline_closes_when_background_load_fails` (2 s
+`wait_for`) times out intermittently in full-suite runs under load, also on
+`ebc428d` before any of this; it passes alone and with its file. The Windows
+opener can outlive a server that exits before it is ready (see gotchas).

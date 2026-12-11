@@ -16,6 +16,10 @@ REM   --keep-port         do not stop an existing listener on the server port fi
 REM   --test              run pytest and exit
 REM   -h, --help          this text plus the live server flag list
 REM
+REM Environment: GUJUSUB_READY_TIMEOUT=N is how many seconds --open keeps trying
+REM before giving up on opening the browser (default 3600, 0 = no limit); the
+REM server keeps running either way.
+REM
 REM Before starting the server, anything already listening on the port (--port,
 REM default 8765) is stopped, unless --keep-port is given.
 REM
@@ -33,6 +37,8 @@ set OPEN_DISPLAY=0
 set MODE=server
 set KEEP_PORT=0
 set PORT=8765
+set READY_TIMEOUT_S=3600
+if defined GUJUSUB_READY_TIMEOUT set "READY_TIMEOUT_S=%GUJUSUB_READY_TIMEOUT%"
 set "SERVER_ARGS="
 set "REPLAY_ARGS="
 
@@ -78,6 +84,12 @@ goto replayargs
 
 :parsed
 
+for /f "delims=0123456789" %%c in ("%READY_TIMEOUT_S%") do (
+  echo error: GUJUSUB_READY_TIMEOUT must be a whole number of seconds
+  exit /b 2
+)
+if "%READY_TIMEOUT_S%"=="0" set READY_TIMEOUT_S=2147483647
+
 REM ---- make sure the venv exists (install on first run) -----------------------
 set NEED_INSTALL=0
 if "%SETUP%"=="1" set NEED_INSTALL=1
@@ -112,9 +124,9 @@ REM ---- server ----------------------------------------------------------------
 if "%KEEP_PORT%"=="0" call :freeport || exit /b 1
 if "%OPEN_MAIN%"=="0" if "%OPEN_DISPLAY%"=="0" goto run
 
-REM Detached helper: poll the mic page until it answers 200 (90 s max), then open
+REM Detached helper: poll the mic page until it answers 200 (GUJUSUB_READY_TIMEOUT seconds, default 3600, 0 = no limit), then open
 REM the browser. The server itself runs in the foreground below so Ctrl-C stops it.
-set "OPEN_PS=$u='http://localhost:%PORT%/'; $ok=$false; for($i=0;$i -lt 90 -and -not $ok;$i++){ try{ $ok=((Invoke-WebRequest -UseBasicParsing -Uri $u -TimeoutSec 2).StatusCode -eq 200) }catch{ Start-Sleep -Seconds 1 } }; if($ok){ if(%OPEN_MAIN% -eq 1){ Start-Process $u }; if(%OPEN_DISPLAY% -eq 1){ Start-Process ($u + 'display') } } else { Write-Host 'server not ready after 90 s; browser not opened' }"
+set "OPEN_PS=$u='http://localhost:%PORT%/'; $ok=$false; $sw=[Diagnostics.Stopwatch]::StartNew(); while(-not $ok -and $sw.Elapsed.TotalSeconds -lt %READY_TIMEOUT_S%){ try{ $ok=((Invoke-WebRequest -UseBasicParsing -Uri $u -TimeoutSec 2).StatusCode -eq 200) }catch{ Start-Sleep -Seconds 1 } }; if($ok){ if(%OPEN_MAIN% -eq 1){ Start-Process $u }; if(%OPEN_DISPLAY% -eq 1){ Start-Process ($u + 'display') } } else { Write-Host ('server not ready after %READY_TIMEOUT_S% s; browser not opened. If it is still downloading models, open ' + $u + ' yourself once it is ready') }"
 start "" /b powershell -NoProfile -ExecutionPolicy Bypass -Command "%OPEN_PS%"
 
 :run
@@ -169,6 +181,10 @@ echo   --verify            load both models once and exit
 echo   --keep-port         do not stop an existing listener on the server port first
 echo   --test              run pytest and exit
 echo   -h, --help          this text plus the live server flag list
+echo.
+echo Environment: GUJUSUB_READY_TIMEOUT=N is how many seconds --open keeps trying
+echo before giving up on opening the browser (default 3600, 0 = no limit); the
+echo server keeps running either way.
 echo.
 echo Anything already listening on the server port (--port, default 8765) is
 echo stopped first unless --keep-port is given.
